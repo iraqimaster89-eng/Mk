@@ -1,0 +1,570 @@
+import { useState, useEffect, useCallback } from "react";
+
+const INITIAL_FLEET = [
+  { id:"YI-111", sn:"53912",  af:1488.8, eng:1370.8, sgLife:1198.9, sgCur:1117.2, bvCur:1370.8, status:"FMC",
+    next50:1520.8, next100:1519.4, next150eng:1451.4, next300eng:1601.4,
+    insp300:"2026-04-01", insp600:"2025-10-01", inspAnn:"2027-01-01", insp24m:"2028-01-01", insp6yr:"2029-12-01",
+    oilDate:"2026-05-17", mgbLast:"2023-11-18", trgbLast:"2023-11-18", mastLast:"2023-11-28", fwLast:"2023-11-27" },
+  { id:"YI-112", sn:"53865",  af:2246,   eng:1940.3, sgLife:1100,   sgCur:989.2,  bvCur:1273.2, status:"FMC",
+    next50:2293,   next100:2257.8, next150eng:1984.2, next300eng:2134.2,
+    insp300:"2026-05-16", insp600:"2025-11-16", inspAnn:"2026-05-20", insp24m:"2027-05-20", insp6yr:"2030-05-01",
+    oilDate:"2026-07-05", mgbLast:"2024-04-15", trgbLast:"2024-04-15", mastLast:"2024-04-17", fwLast:"2024-04-16" },
+  { id:"YI-113", sn:"53890",  af:1972.9, eng:347.3,  sgLife:1100,   sgCur:0,      bvCur:347.3,  status:"NMCS",
+    next50:2018,   next100:2020.1, next150eng:444.3,  next300eng:594.3,
+    insp300:"2026-05-13", insp600:"2025-11-13", inspAnn:"2026-03-15", insp24m:"2026-03-15", insp6yr:"2030-03-15",
+    oilDate:"2026-08-13", mgbLast:"2024-04-13", trgbLast:"2024-04-13", mastLast:"2024-04-13", fwLast:"2024-04-13" },
+  { id:"YI-114", sn:"53927",  af:2338.2, eng:235,    sgLife:1100,   sgCur:235,    bvCur:235,    status:"FMC",
+    next50:2387.3, next100:2417.7, next150eng:294.2,  next300eng:300,
+    insp300:"2026-05-25", insp600:"2025-11-25", inspAnn:"2026-12-01", insp24m:"2027-02-01", insp6yr:"2031-12-01",
+    oilDate:"2026-06-26", mgbLast:"2019-09-13", trgbLast:"2021-03-05", mastLast:"2019-09-13", fwLast:"2019-09-13" },
+  { id:"YI-117", sn:"53997",  af:2210.4, eng:823,    sgLife:1100,   sgCur:970.8,  bvCur:823,    status:"FMC",
+    next50:2256.1, next100:2274,   next150eng:967.2,  next300eng:1117.2,
+    insp300:"2026-05-09", insp600:"2025-11-09", inspAnn:"2026-09-01", insp24m:"2026-08-01", insp6yr:"2026-07-01",
+    oilDate:"2026-03-30", mgbLast:"2020-05-15", trgbLast:"2020-05-15", mastLast:"2020-06-28", fwLast:"2020-05-15" },
+  { id:"YI-119", sn:"54009",  af:1820.5, eng:1610.5, sgLife:1200,   sgCur:34.5,   bvCur:416.2,  status:"FMC",
+    next50:1861.5, next100:1875,   next150eng:1640.7, next300eng:1790.7,
+    insp300:"2026-05-03", insp600:"2025-11-03", inspAnn:"2026-12-25", insp24m:"2026-12-01", insp6yr:"2026-09-01",
+    oilDate:"2026-03-26", mgbLast:"2020-08-12", trgbLast:"2020-08-11", mastLast:"2020-08-17", fwLast:"2024-07-30" },
+  { id:"YI-121", sn:"54021",  af:2418.7, eng:1000.2, sgLife:1100,   sgCur:313.3,  bvCur:1324.5, status:"FMC",
+    next50:2437.9, next100:2456.3, next150eng:1087.6, next300eng:1237.6,
+    insp300:"2026-04-17", insp600:"2025-10-17", inspAnn:"2026-10-15", insp24m:"2026-10-01", insp6yr:"2026-09-15",
+    oilDate:"2026-04-15", mgbLast:"2021-12-25", trgbLast:"2020-09-01", mastLast:"2020-09-01", fwLast:"2024-10-01" },
+  { id:"YI-122", sn:"54026",  af:1676.8, eng:15.7,   sgLife:1100,   sgCur:990.4,  bvCur:514.5,  status:"FMC",
+    next50:1723.8, next100:1764.2, next150eng:150,    next300eng:300,
+    insp300:"2026-06-26", insp600:"2025-12-26", inspAnn:"2026-03-01", insp24m:"2027-03-01", insp6yr:"2028-12-28",
+    oilDate:"2026-06-04", mgbLast:"2022-12-27", trgbLast:"2022-12-27", mastLast:"2022-12-27", fwLast:"2022-12-27" },
+  { id:"YI-124", sn:"54029",  af:2405.7, eng:515.5,  sgLife:1100,   sgCur:460,    bvCur:515.5,  status:"FMC",
+    next50:2439.9, next100:2458.7, next150eng:601.3,  next300eng:597.5,
+    insp300:"2026-04-05", insp600:"2025-10-05", inspAnn:"2027-01-15", insp24m:"2027-01-15", insp6yr:"2026-10-01",
+    oilDate:"2026-04-06", mgbLast:"2020-09-17", trgbLast:"2020-09-17", mastLast:"2020-09-17", fwLast:"2020-09-17" },
+  { id:"YI-126", sn:"54031",  af:1949.8, eng:13.2,   sgLife:1200,   sgCur:283.5,  bvCur:13.2,   status:"FMC",
+    next50:1986.6, next100:2006.2, next150eng:150,    next300eng:300,
+    insp300:"2026-04-08", insp600:"2025-10-08", inspAnn:"2026-11-15", insp24m:"2027-11-15", insp6yr:"2027-10-01",
+    oilDate:"2026-05-27", mgbLast:"2020-09-01", trgbLast:"2022-08-04", mastLast:"2022-11-17", fwLast:"2020-11-26" },
+  { id:"YI-131", sn:"54036",  af:2453.8, eng:247.2,  sgLife:1100,   sgCur:1012.3, bvCur:247.2,  status:"FMC",
+    next50:2500.8, next100:2480.3, next150eng:296.7,  next300eng:300,
+    insp300:"2026-05-01", insp600:"2025-11-01", inspAnn:"2026-08-01", insp24m:"2027-08-01", insp6yr:"2027-05-04",
+    oilDate:"2026-08-16", mgbLast:"2021-04-14", trgbLast:"2021-04-14", mastLast:"2021-04-14", fwLast:"2021-04-14" },
+  { id:"YI-132", sn:"54037",  af:2572,   eng:1511.8, sgLife:1100,   sgCur:864.5,  bvCur:25.6,   status:"FMC",
+    next50:2585.1, next100:2663.4, next150eng:1636.2, next300eng:1786.2,
+    insp300:"2026-04-11", insp600:"2025-10-11", inspAnn:"2026-04-15", insp24m:"2027-04-15", insp6yr:"2027-02-01",
+    oilDate:"2026-04-25", mgbLast:"2021-01-18", trgbLast:"2021-01-18", mastLast:"2025-10-17", fwLast:"2021-01-18" },
+  { id:"YI-134", sn:"54040",  af:2794.9, eng:1822,   sgLife:1100,   sgCur:1079.1, bvCur:1451.9, status:"NMCS",
+    next50:2835.4, next100:2832.5, next150eng:1909.6, next300eng:2059.6,
+    insp300:"2026-04-08", insp600:"2025-10-08", inspAnn:"2027-02-15", insp24m:"2027-02-01", insp6yr:"2026-10-15",
+    oilDate:"2026-05-24", mgbLast:"2020-10-09", trgbLast:"2020-09-01", mastLast:"2023-08-19", fwLast:"2020-10-10" },
+  { id:"YI-136", sn:"54042",  af:1890,   eng:354.7,  sgLife:1100,   sgCur:1066.3, bvCur:354.7,  status:"FMC",
+    next50:1940,   next100:1921.5, next150eng:435.5,  next300eng:585.5,
+    insp300:"2026-05-13", insp600:"2025-11-13", inspAnn:"2026-05-15", insp24m:"2027-05-15", insp6yr:"2027-03-01",
+    oilDate:"2026-08-13", mgbLast:"2019-11-01", trgbLast:"2021-02-15", mastLast:"2021-02-15", fwLast:"2021-02-15" },
+  { id:"YI-138", sn:"53979",  af:2170.2, eng:942.9,  sgLife:1100,   sgCur:2.6,    bvCur:942.9,  status:"FMC",
+    next50:2220.2, next100:2259,   next150eng:1045.3, next300eng:1195.3,
+    insp300:"2026-05-23", insp600:"2025-11-23", inspAnn:"2026-07-01", insp24m:"2027-07-01", insp6yr:"2026-04-01",
+    oilDate:"2026-05-30", mgbLast:"2020-02-02", trgbLast:"2020-02-02", mastLast:"2020-02-02", fwLast:"2020-02-02" },
+  { id:"YI-139", sn:"53980",  af:1123.9, eng:1224.9, sgLife:1194.2, sgCur:1123.9, bvCur:304.7,  status:"FMC",
+    next50:1156.2, next100:1220.8, next150eng:1358.9, next300eng:1508.9,
+    insp300:"2026-03-26", insp600:"2025-09-26", inspAnn:"2026-07-15", insp24m:"2027-07-15", insp6yr:"2026-06-15",
+    oilDate:"2026-09-04", mgbLast:null, trgbLast:null, mastLast:null, fwLast:null },
+  { id:"YI-140", sn:"53981",  af:1489.5, eng:959.5,  sgLife:1200,   sgCur:655.3,  bvCur:959.5,  status:"FMC",
+    next50:1539.5, next100:1527.8, next150eng:996.1,  next300eng:1146.1,
+    insp300:"2026-06-10", insp600:"2025-12-10", inspAnn:"2026-10-01", insp24m:"2026-09-01", insp6yr:"2026-04-01",
+    oilDate:"2026-04-29", mgbLast:"2020-03-15", trgbLast:"2020-03-15", mastLast:"2023-07-20", fwLast:"2020-03-15" },
+];
+
+// ── Helpers ───────────────────────────────────────────────────────────
+const daysUntil = (ds, today) => !ds ? null : Math.round((new Date(ds) - today) / 86400000);
+const addMonths  = (ds, m) => { if (!ds) return null; const d=new Date(ds); d.setMonth(d.getMonth()+m); return d.toISOString().slice(0,10); };
+const todayStr   = () => new Date().toISOString().slice(0,10);
+const fmt1       = v  => v == null ? "–" : Number(v).toFixed(1);
+const fmtDate    = d  => d ? d.slice(0,10) : "–";
+const fmtDT      = d  => !d ? "–" : new Date(d).toLocaleString("ar-IQ",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+const sc = (rem,w,c) => {
+  if (rem==null) return "bg-gray-100 text-gray-400";
+  if (rem<=c)    return "bg-red-100 text-red-800 font-bold";
+  if (rem<=w)    return "bg-orange-100 text-orange-800 font-semibold";
+  return "bg-green-50 text-green-800";
+};
+const dc = d => {
+  if (d==null)  return "bg-gray-100 text-gray-400";
+  if (d<=0)     return "bg-red-100 text-red-800 font-bold";
+  if (d<=30)    return "bg-orange-100 text-orange-800 font-semibold";
+  if (d<=90)    return "bg-yellow-50 text-yellow-700";
+  return "bg-green-50 text-green-800";
+};
+const Badge    = ({val,w,c,s="h"}) => <span className={`inline-block px-2 py-0.5 rounded text-xs font-mono ${sc(val,w,c)}`}>{val==null?"–":`${fmt1(val)}${s}`}</span>;
+const DayBadge = ({days}) => <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${dc(days)}`}>{days==null?"–":days<=0?"⚠️ مستحق":`${days}يوم`}</span>;
+
+// ── Modal ─────────────────────────────────────────────────────────────
+const Modal = ({title, onClose, children}) => (
+  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-60 p-3">
+    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-screen overflow-y-auto">
+      <div className="flex items-center justify-between bg-blue-900 text-white px-4 py-3 rounded-t-2xl sticky top-0">
+        <span className="font-bold text-sm">{title}</span>
+        <button onClick={onClose} className="text-xl leading-none text-blue-200 hover:text-white">✕</button>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  </div>
+);
+
+// ══════════════════════════════════════════════════════════════════════
+export default function App() {
+  const [fleet, setFleet] = useState(() => { try { const s=localStorage.getItem("sq21v5"); return s?JSON.parse(s):INITIAL_FLEET; } catch { return INITIAL_FLEET; }});
+  const [log,   setLog  ] = useState(() => { try { const s=localStorage.getItem("sq21log5"); return s?JSON.parse(s):[]; } catch { return []; }});
+  const [today, setToday] = useState(new Date());
+  const [tab,   setTab  ] = useState("dashboard");
+  const [selAC, setSelAC] = useState(null);
+  const [addAF, setAddAF] = useState("");
+  const [addEng,setAddEng]= useState("");
+  const [toast, setToast] = useState(null);
+  const [filt,  setFilt ] = useState("ALL");
+  const [modal, setModal] = useState(null);
+
+  useEffect(()=>{ const t=setInterval(()=>setToday(new Date()),60000); return ()=>clearInterval(t); },[]);
+  useEffect(()=>{ try { localStorage.setItem("sq21v5", JSON.stringify(fleet)); } catch {} },[fleet]);
+  useEffect(()=>{ try { localStorage.setItem("sq21log5",JSON.stringify(log)); } catch {} },[log]);
+
+  const toast$ = (m,t="ok") => { setToast({m,t}); setTimeout(()=>setToast(null),3500); };
+  const log$   = (ac,action,detail="") => setLog(p=>[{ts:new Date().toISOString(),ac,action,detail},...p].slice(0,300));
+  const upd    = (id,patch) => setFleet(p=>p.map(a=>a.id===id?{...a,...patch}:a));
+
+  // compute
+  const computed = fleet.map(ac => {
+    const sgRem=ac.sgLife-ac.sgCur, bvRem=1500-ac.bvCur;
+    const rem50=ac.next50-ac.af, rem100=ac.next100-ac.af;
+    const rem150e=ac.next150eng-ac.eng, rem300e=ac.next300eng-ac.eng;
+    const d300=daysUntil(ac.insp300,today), d600=daysUntil(ac.insp600,today);
+    const dAnn=daysUntil(ac.inspAnn,today), d24m=daysUntil(ac.insp24m,today);
+    const d6yr=daysUntil(ac.insp6yr,today), dOil=daysUntil(ac.oilDate,today);
+    const mgbN=addMonths(ac.mgbLast,72), trgbN=addMonths(ac.trgbLast,72);
+    const mastN=addMonths(ac.mastLast,72), fwN=addMonths(ac.fwLast,72);
+    const dMGB=daysUntil(mgbN,today), dTRGB=daysUntil(trgbN,today);
+    const dMast=daysUntil(mastN,today), dFW=daysUntil(fwN,today);
+    const alerts=[];
+    if(sgRem<=0) alerts.push("🔴SG"); else if(sgRem<=50) alerts.push("🟠SG");
+    if(bvRem<=0) alerts.push("🔴BV"); else if(bvRem<=100) alerts.push("🟠BV");
+    if(rem50<=0) alerts.push("🔴50h"); else if(rem50<=30) alerts.push("🟠50h");
+    if(rem100<=0) alerts.push("🔴100h");
+    if(rem150e<=0) alerts.push("🔴150h محرك");
+    if(rem300e<=0) alerts.push("🔴300h محرك");
+    if(d300!==null&&d300<=0) alerts.push("🔴300h"); else if(d300!==null&&d300<=15) alerts.push("🟠300h");
+    if(dAnn!==null&&dAnn<=0) alerts.push("🔴سنوي");
+    if(d6yr!==null&&d6yr<=30) alerts.push("🟠6سنوات");
+    if(dOil!==null&&dOil<=10) alerts.push("🟠زيت");
+    if(ac.status==="NMCS") alerts.push("⛔NMCS");
+    return {...ac,sgRem,bvRem,rem50,rem100,rem150e,rem300e,d300,d600,dAnn,d24m,d6yr,dOil,
+            mgbN,trgbN,mastN,fwN,dMGB,dTRGB,dMast,dFW,alerts};
+  });
+
+  const filtered = computed.filter(a=> filt==="ALL"?true:filt==="ALERT"?a.alerts.length>0:filt==="FMC"?a.status==="FMC":a.status==="NMCS");
+
+  const applyHours = useCallback(()=>{
+    const af=parseFloat(addAF)||0, eg=parseFloat(addEng)||0;
+    if(!selAC||(af===0&&eg===0)){toast$("أدخل ساعات صحيحة","err");return;}
+    setFleet(p=>p.map(a=>a.id!==selAC?a:{...a,af:a.af+af,eng:a.eng+eg,sgCur:a.sgCur+eg,bvCur:a.bvCur+eg}));
+    log$(selAC,"إضافة ساعات",`جسم:+${af}h | محرك:+${eg}h`);
+    toast$(`✅ ${selAC} | +${af}h جسم / +${eg}h محرك`);
+    setAddAF(""); setAddEng("");
+  },[selAC,addAF,addEng]);
+
+  // ── Done Modal ────────────────────────────────────────────────────
+  const DoneModal = () => {
+    if (!modal) return null;
+    const {type, acId} = modal;
+    const ac = computed.find(a=>a.id===acId);
+    const close = ()=>setModal(null);
+    const done  = (patch,action,detail)=>{ upd(acId,patch); log$(acId,action,detail); toast$(`✅ ${acId} – ${action}`); close(); };
+
+    // ── Hour-based inspections ──
+    if (type==="50h") {
+      const next=parseFloat((ac.af+50).toFixed(1));
+      return <Modal title={`تفتيش 50h جسم – ${acId}`} onClose={close}>
+        <Info rows={[["عمر الجسم الحالي",`${fmt1(ac.af)} h`],["الاستحقاق التالي",`${fmt1(next)} h`]]} />
+        <Confirm label="✅ تم تنفيذ تفتيش 50h – تحديث الاستحقاق التالي"
+          onClick={()=>done({next50:next},"تفتيش 50h جسم",`الجسم عند ${fmt1(ac.af)}h | التالي: ${fmt1(next)}h`)} />
+      </Modal>;
+    }
+    if (type==="100h") {
+      const next=parseFloat((ac.af+100).toFixed(1));
+      return <Modal title={`تفتيش 100h جسم – ${acId}`} onClose={close}>
+        <Info rows={[["عمر الجسم",`${fmt1(ac.af)} h`],["التالي",`${fmt1(next)} h`]]} />
+        <Confirm label="✅ تم تنفيذ تفتيش 100h" onClick={()=>done({next100:next},"تفتيش 100h جسم",`التالي: ${fmt1(next)}h`)} />
+      </Modal>;
+    }
+    if (type==="150eng") {
+      const next=parseFloat((ac.eng+150).toFixed(1));
+      return <Modal title={`تفتيش 150h محرك – ${acId}`} onClose={close}>
+        <Info rows={[["عمر المحرك",`${fmt1(ac.eng)} h`],["التالي",`${fmt1(next)} h`]]} />
+        <Confirm label="✅ تم تنفيذ تفتيش 150h محرك" onClick={()=>done({next150eng:next},"تفتيش 150h محرك",`التالي: ${fmt1(next)}h`)} />
+      </Modal>;
+    }
+    if (type==="300eng") {
+      const next=parseFloat((ac.eng+300).toFixed(1));
+      return <Modal title={`تفتيش 300h محرك – ${acId}`} onClose={close}>
+        <Info rows={[["عمر المحرك",`${fmt1(ac.eng)} h`],["التالي",`${fmt1(next)} h`]]} />
+        <Confirm label="✅ تم تنفيذ تفتيش 300h محرك" onClick={()=>done({next300eng:next},"تفتيش 300h محرك",`التالي: ${fmt1(next)}h`)} />
+      </Modal>;
+    }
+
+    // ── Calendar inspections ──
+    if (["insp300","insp600","inspAnn","insp24m"].includes(type)) {
+      const labels={insp300:"تفتيش 300h / سنوي",insp600:"تفتيش 600h",inspAnn:"التفتيش السنوي",insp24m:"تفتيش 24 شهر"};
+      const [nd, setNd] = useState("");
+      return <Modal title={`${labels[type]} – ${acId}`} onClose={close}>
+        <Info rows={[["الموعد الحالي",fmtDate(ac[type])]]} />
+        <label className="block text-xs font-semibold text-gray-600 mt-3 mb-1">تاريخ الموعد القادم ✏️</label>
+        <input type="date" className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-4 text-sm"
+          value={nd} onChange={e=>setNd(e.target.value)} />
+        <Confirm label={`✅ تأكيد إتمام ${labels[type]}`} disabled={!nd}
+          onClick={()=>done({[type]:nd},labels[type],`الموعد القادم: ${nd}`)} />
+      </Modal>;
+    }
+
+    // ── تبديل SG ──
+    if (type==="sg") {
+      const [sn, setSn]   = useState("");
+      const [lf, setLf]   = useState("1100");
+      return <Modal title={`🔄 تبديل المولد SG – ${acId}`} onClose={close}>
+        <Info rows={[["العمر المتبقي الحالي",`${fmt1(ac.sgRem)} h`]]} warn />
+        <label className="block text-xs font-semibold text-gray-600 mt-3 mb-1">S/N المولد الجديد</label>
+        <input className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-3 text-sm" placeholder="مثال: P1234"
+          value={sn} onChange={e=>setSn(e.target.value)} />
+        <label className="block text-xs font-semibold text-gray-600 mb-1">العمر المقرر (h)</label>
+        <select className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-4 text-sm" value={lf} onChange={e=>setLf(e.target.value)}>
+          <option value="1100">1100 h – قياسي</option>
+          <option value="1200">1200 h – ممتد بعد Overhaul</option>
+          <option value="1194.2">1194.2 h – خاص</option>
+        </select>
+        <Confirm label="🔄 تأكيد تبديل SG (عمر الجديد = 0)" disabled={!sn}
+          onClick={()=>done({sgCur:0,sgLife:parseFloat(lf)},"تبديل SG",`S/N: ${sn} | العمر المقرر: ${lf}h`)} />
+      </Modal>;
+    }
+
+    // ── تبديل BV ──
+    if (type==="bv") {
+      const [sn, setSn] = useState("");
+      return <Modal title={`🔄 تبديل Bleed Valve – ${acId}`} onClose={close}>
+        <Info rows={[["متبقي BV الحالي",`${fmt1(ac.bvRem)} h`]]} warn />
+        <label className="block text-xs font-semibold text-gray-600 mt-3 mb-1">S/N الجديد</label>
+        <input className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-4 text-sm" placeholder="مثال: FF442XXX"
+          value={sn} onChange={e=>setSn(e.target.value)} />
+        <Confirm label="🔄 تأكيد تبديل BV (عمر = 0)" disabled={!sn}
+          onClick={()=>done({bvCur:0},"تبديل Bleed Valve",`S/N: ${sn} | العمر المقرر: 1500h`)} />
+      </Modal>;
+    }
+
+    // ── تبديل زيت ──
+    if (type==="oil") {
+      const [nd, setNd] = useState(addMonths(todayStr(),6)||"");
+      return <Modal title={`🛢️ تبديل زيت المحرك – ${acId}`} onClose={close}>
+        <Info rows={[["الموعد الحالي",fmtDate(ac.oilDate)]]} />
+        <label className="block text-xs font-semibold text-gray-600 mt-3 mb-1">الموعد القادم (+ 6 أشهر تلقائياً)</label>
+        <input type="date" className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-4 text-sm"
+          value={nd} onChange={e=>setNd(e.target.value)} />
+        <Confirm label="🛢️ تأكيد تبديل الزيت"
+          onClick={()=>done({oilDate:nd},"تبديل زيت المحرك",`الموعد القادم: ${nd}`)} />
+      </Modal>;
+    }
+
+    // ── تفتيش 6 سنوات – أجزاء ──
+    if (type==="6yr") {
+      const [sel, setSel] = useState({mgb:false,trgb:false,mast:false,fw:false});
+      const [dt,  setDt ] = useState(todayStr());
+      const lbl = {mgb:"MGB Transmission",trgb:"Tail Rotor GB",mast:"Mast Assembly",fw:"Freewheel"};
+      const any = Object.values(sel).some(Boolean);
+      return <Modal title={`🔩 تفتيش 6 سنوات – ${acId}`} onClose={close}>
+        <p className="text-xs text-gray-600 mb-3">اختر الأجزاء التي تم تفتيشها اليوم:</p>
+        <div className="grid grid-cols-2 gap-2 mb-4">
+          {Object.entries(lbl).map(([k,l])=>(
+            <button key={k} onClick={()=>setSel(s=>({...s,[k]:!s[k]}))}
+              className={`border-2 rounded-xl py-3 text-xs font-semibold transition-all
+                ${sel[k]?"border-green-600 bg-green-50 text-green-800":"border-gray-200 text-gray-600 hover:border-blue-400"}`}>
+              {sel[k]?"✅ ":"○ "}{l}
+            </button>
+          ))}
+        </div>
+        <label className="block text-xs font-semibold text-gray-600 mb-1">تاريخ التفتيش</label>
+        <input type="date" className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 mb-4 text-sm"
+          value={dt} onChange={e=>setDt(e.target.value)} />
+        <Confirm label="✅ تأكيد – تحديث مواعيد التفتيش القادمة (+72 شهر)" disabled={!any}
+          onClick={()=>{
+            const patch={}, parts=[];
+            if(sel.mgb){patch.mgbLast=dt;parts.push("MGB");}
+            if(sel.trgb){patch.trgbLast=dt;parts.push("TRGB");}
+            if(sel.mast){patch.mastLast=dt;parts.push("Mast");}
+            if(sel.fw){patch.fwLast=dt;parts.push("FW");}
+            done(patch,"تفتيش 6 سنوات",`${parts.join(", ")} | ${dt}`);
+          }} />
+      </Modal>;
+    }
+    return null;
+  };
+
+  // ── Sub-components ────────────────────────────────────────────────
+  const Info = ({rows, warn}) => (
+    <div className={`rounded-lg p-3 mb-2 text-xs ${warn?"bg-orange-50 border border-orange-200":"bg-blue-50"}`}>
+      {rows.map(([k,v],i)=><div key={i} className="flex justify-between"><span className="text-gray-500">{k}</span><strong>{v}</strong></div>)}
+    </div>
+  );
+  const Confirm = ({label, onClick, disabled}) => (
+    <button disabled={disabled} onClick={onClick}
+      className="w-full bg-blue-900 disabled:bg-gray-300 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+      {label}
+    </button>
+  );
+
+  // ── Action buttons per aircraft ───────────────────────────────────
+  const ACActions = ({ac}) => {
+    const btnClass = (overdue, urgent) =>
+      `flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold text-right transition-all cursor-pointer
+      ${overdue?"border-red-400 bg-red-50 text-red-800 hover:bg-red-100"
+       :urgent?"border-orange-400 bg-orange-50 text-orange-800 hover:bg-orange-100"
+       :"border-gray-200 bg-gray-50 text-gray-700 hover:border-blue-400 hover:bg-blue-50"}`;
+    const btn = (type, icon, label, overdue, urgent) => (
+      <button className={btnClass(overdue,urgent)} onClick={()=>setModal({type,acId:ac.id})}>
+        <span>{icon}</span><span className="flex-1">{label}</span>
+        {overdue&&<span className="text-red-500 text-xs">⚠️</span>}
+      </button>
+    );
+    return (
+      <div className="grid grid-cols-2 gap-2 p-3">
+        {btn("50h",   "🔍","تفتيش 50h جسم",   ac.rem50<=0,  ac.rem50<=30)}
+        {btn("100h",  "🔍","تفتيش 100h جسم",  ac.rem100<=0, ac.rem100<=50)}
+        {btn("150eng","⚙️","تفتيش 150h محرك", ac.rem150e<=0,ac.rem150e<=50)}
+        {btn("300eng","⚙️","تفتيش 300h محرك", ac.rem300e<=0,ac.rem300e<=100)}
+        {btn("insp300","📅","تفتيش 300h/سنوي", ac.d300!==null&&ac.d300<=0, ac.d300!==null&&ac.d300<=15)}
+        {btn("insp600","📅","تفتيش 600h",       ac.d600!==null&&ac.d600<=0, ac.d600!==null&&ac.d600<=15)}
+        {btn("inspAnn","📅","التفتيش السنوي",   ac.dAnn!==null&&ac.dAnn<=0, ac.dAnn!==null&&ac.dAnn<=30)}
+        {btn("insp24m","📅","تفتيش 24 شهر",    ac.d24m!==null&&ac.d24m<=0, ac.d24m!==null&&ac.d24m<=30)}
+        {btn("6yr",   "🔩","تفتيش 6 سنوات",   [ac.dMGB,ac.dTRGB,ac.dMast,ac.dFW].some(d=>d!==null&&d<=0), [ac.dMGB,ac.dTRGB,ac.dMast,ac.dFW].some(d=>d!==null&&d<=30))}
+        {btn("sg",    "⚡","تبديل SG",         ac.sgRem<=0,  ac.sgRem<=50)}
+        {btn("bv",    "🔧","تبديل Bleed Valve",ac.bvRem<=0,  ac.bvRem<=100)}
+        {btn("oil",   "🛢️","تبديل زيت محرك",  ac.dOil!==null&&ac.dOil<=0, ac.dOil!==null&&ac.dOil<=10)}
+      </div>
+    );
+  };
+
+  const totalAlerts = computed.reduce((s,a)=>s+a.alerts.length,0);
+
+  return (
+    <div dir="rtl" className="min-h-screen bg-gray-100" style={{fontFamily:"Arial,sans-serif"}}>
+      {modal && <DoneModal />}
+      {toast && (
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-xl text-white text-sm font-bold
+          ${toast.t==="err"?"bg-red-600":"bg-green-700"}`}>{toast.m}</div>
+      )}
+
+      {/* Header */}
+      <div className="bg-blue-900 text-white px-4 py-3 flex items-center justify-between">
+        <div><div className="font-bold">🚁 السرب 21 – Bell 407</div><div className="text-xs text-blue-300">نظام الأعمار والتفاتيش</div></div>
+        <div className="text-left text-xs text-blue-200 leading-5">
+          <div className="font-bold text-sm text-white">{today.toLocaleDateString("ar-IQ",{weekday:"short",day:"2-digit",month:"short"})}</div>
+          <div className="font-mono text-blue-300 text-base">{today.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}</div>
+        </div>
+      </div>
+
+      {/* Summary bar */}
+      <div className="bg-blue-800 px-4 py-1.5 flex gap-2 text-xs text-white flex-wrap">
+        <span className="bg-blue-600 px-2 py-0.5 rounded-full">🛩 {fleet.length}</span>
+        <span className="bg-green-700 px-2 py-0.5 rounded-full">✅ FMC:{computed.filter(a=>a.status==="FMC").length}</span>
+        <span className="bg-orange-600 px-2 py-0.5 rounded-full">⛔ NMCS:{computed.filter(a=>a.status==="NMCS").length}</span>
+        <span className="bg-red-600 px-2 py-0.5 rounded-full">⚠️ تنبيهات:{totalAlerts}</span>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex bg-white border-b overflow-x-auto px-2 pt-2">
+        {[["dashboard","📊 الحالة"],["entry","✏️ ساعات"],["done","✅ تنفيذ"],["calendar","📅 تقويمي"],["parts","🔩 أجزاء"],["logbook","📋 سجل"]].map(([k,l])=>(
+          <button key={k} onClick={()=>setTab(k)}
+            className={`px-3 py-2 text-xs rounded-t border-b-2 font-semibold whitespace-nowrap mr-1
+              ${tab===k?"border-blue-700 text-blue-700 bg-blue-50":"border-transparent text-gray-500"}`}>{l}</button>
+        ))}
+      </div>
+
+      <div className="p-3">
+
+        {/* Dashboard */}
+        {tab==="dashboard" && (
+          <div>
+            <div className="flex gap-2 mb-3 flex-wrap">
+              {[["ALL","الكل"],["ALERT","⚠️ تنبيهات"],["FMC","FMC"],["NMCS","NMCS"]].map(([k,l])=>(
+                <button key={k} onClick={()=>setFilt(k)} className={`px-3 py-1 text-xs rounded-full border font-semibold ${filt===k?"bg-blue-700 text-white border-blue-700":"bg-white text-gray-600 border-gray-300"}`}>{l}</button>
+              ))}
+            </div>
+            <div className="grid gap-3">
+              {filtered.map(ac=>(
+                <div key={ac.id} className={`bg-white rounded-xl shadow border-r-4 ${ac.alerts.length>0?"border-red-500":ac.status==="NMCS"?"border-orange-500":"border-green-500"}`}>
+                  <div className={`flex items-center justify-between px-3 py-2 rounded-t-xl ${ac.alerts.length>0?"bg-red-50":ac.status==="NMCS"?"bg-orange-50":"bg-green-50"}`}>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-blue-900">{ac.id}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${ac.status==="FMC"?"bg-green-200 text-green-800":"bg-orange-200 text-orange-800"}`}>{ac.status}</span>
+                    </div>
+                    <div className="flex gap-1 flex-wrap">{ac.alerts.slice(0,3).map((a,i)=><span key={i} className="text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full">{a}</span>)}</div>
+                  </div>
+                  <div className="px-3 py-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs border-b">
+                    <div className="flex justify-between"><span className="text-gray-400">جسم:</span><b className="font-mono">{fmt1(ac.af)}h</b></div>
+                    <div className="flex justify-between"><span className="text-gray-400">محرك:</span><b className="font-mono">{fmt1(ac.eng)}h</b></div>
+                    <div className="flex justify-between"><span className="text-gray-400">SG⬅:</span><Badge val={ac.sgRem} w={150} c={50}/></div>
+                    <div className="flex justify-between"><span className="text-gray-400">BV⬅:</span><Badge val={ac.bvRem} w={200} c={100}/></div>
+                  </div>
+                  <div className="px-3 py-2 grid grid-cols-4 gap-1 text-xs border-b">
+                    {[["50h",ac.rem50,30,0],["100h",ac.rem100,50,0],["150e",ac.rem150e,50,0],["300e",ac.rem300e,100,0]].map(([l,v,w,c])=>(
+                      <div key={l} className="text-center"><div className="text-gray-400 mb-0.5 text-xs">{l}</div><Badge val={v} w={w} c={c}/></div>
+                    ))}
+                  </div>
+                  <div className="px-3 py-2 grid grid-cols-4 gap-1 text-xs">
+                    {[["300h",ac.d300],["سنوي",ac.dAnn],["24م",ac.d24m],["6سنوات",ac.d6yr]].map(([l,d])=>(
+                      <div key={l} className="text-center"><div className="text-gray-400 mb-0.5 text-xs">{l}</div><DayBadge days={d}/></div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Hours Entry */}
+        {tab==="entry" && (
+          <div className="max-w-md mx-auto">
+            <div className="bg-white rounded-xl shadow p-4 mb-4">
+              <div className="text-sm font-bold text-blue-900 mb-3 border-b pb-2">✏️ إدخال ساعات الطيران</div>
+              <select className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3"
+                value={selAC||""} onChange={e=>setSelAC(e.target.value)}>
+                <option value="">-- اختر الطائرة --</option>
+                {fleet.map(a=><option key={a.id} value={a.id}>{a.id} | {fmt1(a.af)}h جسم | {fmt1(a.eng)}h محرك</option>)}
+              </select>
+              {selAC && (()=>{ const a=computed.find(x=>x.id===selAC);
+                return <div className="bg-blue-50 rounded-lg p-2 mb-3 text-xs grid grid-cols-2 gap-1">
+                  <span>جسم: <b>{fmt1(a.af)}h</b></span><span>محرك: <b>{fmt1(a.eng)}h</b></span>
+                  <span>SG⬅: <Badge val={a.sgRem} w={150} c={50}/></span><span>BV⬅: <Badge val={a.bvRem} w={200} c={100}/></span>
+                </div>;
+              })()}
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <div><label className="block text-xs font-semibold text-gray-600 mb-1">+ ساعات الجسم</label>
+                  <input type="number" min="0" step="0.1" placeholder="0.0" value={addAF} onChange={e=>setAddAF(e.target.value)}
+                    className="w-full border-2 border-yellow-400 rounded-lg px-3 py-2 text-xl font-bold text-center bg-yellow-50"/></div>
+                <div><label className="block text-xs font-semibold text-gray-600 mb-1">+ ساعات المحرك</label>
+                  <input type="number" min="0" step="0.1" placeholder="0.0" value={addEng} onChange={e=>setAddEng(e.target.value)}
+                    className="w-full border-2 border-yellow-400 rounded-lg px-3 py-2 text-xl font-bold text-center bg-yellow-50"/></div>
+              </div>
+              <div className="text-center text-xs text-gray-400 mb-3">⏰ {today.toLocaleString("ar-IQ",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div>
+              <button onClick={applyHours} className="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm">✅ تأكيد وتحديث الأعمار</button>
+            </div>
+            <div className="text-center"><button onClick={()=>{if(window.confirm("إعادة تعيين كل البيانات؟")){setFleet(INITIAL_FLEET);setLog([]);toast$("تم الإعادة");}}} className="text-xs text-gray-400 underline">إعادة تعيين للبيانات الأصلية (17 مارس 2026)</button></div>
+          </div>
+        )}
+
+        {/* DONE / Maintenance */}
+        {tab==="done" && (
+          <div>
+            <div className="text-xs text-gray-500 bg-green-50 rounded-lg p-2 mb-3 border border-green-200">
+              💡 اضغط على الإجراء المنجز لتسجيله وتحديث الاستحقاق التالي تلقائياً.
+            </div>
+            {computed.map(ac=>(
+              <div key={ac.id} className="bg-white rounded-xl shadow mb-3 overflow-hidden">
+                <div className={`px-3 py-2 text-white text-sm flex items-center justify-between ${ac.status==="NMCS"?"bg-orange-700":ac.alerts.length>0?"bg-red-800":"bg-blue-800"}`}>
+                  <span className="font-bold">{ac.id}</span>
+                  <span className="text-xs opacity-75">{fmt1(ac.af)}h جسم | {fmt1(ac.eng)}h محرك</span>
+                  {ac.alerts.length>0&&<span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{ac.alerts.length}⚠️</span>}
+                </div>
+                <ACActions ac={ac} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Calendar */}
+        {tab==="calendar" && (
+          <div className="overflow-x-auto">
+            <div className="text-xs text-gray-400 mb-2">💡 اضغط على أي خلية لتسجيل إتمام التفتيش.</div>
+            <table className="w-full text-xs bg-white rounded-xl shadow">
+              <thead>
+                <tr className="bg-blue-900 text-white">
+                  <th className="px-2 py-2 text-right sticky right-0 bg-blue-900">الطائرة</th>
+                  {["زيت","300h","600h","سنوي","24شهر","6سنوات"].map(h=><th key={h} className="px-2 py-2">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {[...computed].sort((a,b)=>(a.dAnn??9999)-(b.dAnn??9999)).map((ac,i)=>(
+                  <tr key={ac.id} className={i%2===0?"bg-gray-50":"bg-white"}>
+                    <td className="px-2 py-1.5 font-bold text-blue-900 sticky right-0 bg-inherit border-l border-gray-100">{ac.id}</td>
+                    {[["oil",ac.oilDate,ac.dOil],["insp300",ac.insp300,ac.d300],["insp600",ac.insp600,ac.d600],
+                      ["inspAnn",ac.inspAnn,ac.dAnn],["insp24m",ac.insp24m,ac.d24m],["6yr",ac.insp6yr,ac.d6yr]
+                    ].map(([t,dt,d],j)=>(
+                      <td key={j} className="px-1 py-1.5 text-center cursor-pointer hover:bg-blue-50"
+                        onClick={()=>setModal({type:t,acId:ac.id})}>
+                        <div className="text-gray-400 text-xs">{fmtDate(dt)}</div>
+                        <DayBadge days={d}/>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Parts */}
+        {tab==="parts" && (
+          <div className="overflow-x-auto">
+            <div className="text-xs text-gray-400 mb-2">🔩 اضغط "تنفيذ" لتسجيل تفتيش 6 سنوات وتحديث التاريخ القادم تلقائياً (+72 شهر).</div>
+            <table className="w-full text-xs bg-white rounded-xl shadow">
+              <thead>
+                <tr className="bg-blue-900 text-white">
+                  <th className="px-2 py-2 sticky right-0 bg-blue-900">الطائرة</th>
+                  <th colSpan={2}>MGB</th><th colSpan={2}>TRGB</th>
+                  <th colSpan={2}>Mast</th><th colSpan={2}>FW</th>
+                  <th>تنفيذ</th>
+                </tr>
+                <tr className="bg-blue-800 text-blue-200 text-xs">
+                  <th className="sticky right-0 bg-blue-800"></th>
+                  <th>آخر</th><th>قادم</th><th>آخر</th><th>قادم</th>
+                  <th>آخر</th><th>قادم</th><th>آخر</th><th>قادم</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {computed.map((ac,i)=>(
+                  <tr key={ac.id} className={i%2===0?"bg-gray-50":"bg-white"}>
+                    <td className="px-2 py-2 font-bold text-blue-900 sticky right-0 bg-inherit border-l border-gray-100">{ac.id}</td>
+                    {[[ac.mgbLast,ac.mgbN,ac.dMGB],[ac.trgbLast,ac.trgbN,ac.dTRGB],[ac.mastLast,ac.mastN,ac.dMast],[ac.fwLast,ac.fwN,ac.dFW]].map(([l,n,d],j)=>(
+                      <>
+                        <td key={`${j}a`} className="px-1 py-1.5 text-center text-gray-400 text-xs">{fmtDate(l)}</td>
+                        <td key={`${j}b`} className="px-1 py-1.5 text-center"><div className="text-gray-400 text-xs">{fmtDate(n)}</div><DayBadge days={d}/></td>
+                      </>
+                    ))}
+                    <td className="px-2 py-1.5 text-center">
+                      <button onClick={()=>setModal({type:"6yr",acId:ac.id})}
+                        className="bg-blue-800 hover:bg-blue-700 text-white text-xs px-2 py-1 rounded-lg font-semibold">✅ تنفيذ</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Log */}
+        {tab==="logbook" && (
+          <div className="max-w-md mx-auto">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-sm font-bold text-blue-900">📋 سجل العمليات ({log.length})</div>
+              <button onClick={()=>{if(window.confirm("مسح السجل؟"))setLog([]);}} className="text-xs text-red-400 underline">مسح</button>
+            </div>
+            {log.length===0&&<div className="text-center text-gray-400 py-8 text-sm">لا يوجد سجل بعد.</div>}
+            <div className="bg-white rounded-xl shadow p-3 space-y-2">
+              {log.map((e,i)=>(
+                <div key={i} className="border-r-2 border-blue-400 pr-3 py-1">
+                  <div className="text-gray-400 text-xs">{fmtDT(e.ts)}</div>
+                  <div className="text-xs font-semibold text-blue-900">{e.ac} – {e.action}</div>
+                  {e.detail&&<div className="text-xs text-gray-500">{e.detail}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
